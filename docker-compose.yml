@@ -1,0 +1,63 @@
+services:
+  # PostgreSQL with pgvector
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: mindmap-db
+    environment:
+      POSTGRES_DB: mind_map
+      POSTGRES_USER: mindmap
+      POSTGRES_PASSWORD: mindmap_secret
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U mindmap -d mind_map" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Mind Map API Server
+  mind-map:
+    build: .
+    container_name: mindmap-server
+    environment:
+      MINDMAP_USE_POSTGRES: "true"
+      MINDMAP_DB_HOST: postgres
+      MINDMAP_DB_PORT: "5432"
+      MINDMAP_DB_NAME: mind_map
+      MINDMAP_DB_USER: mindmap
+      MINDMAP_DB_PASSWORD: mindmap_secret
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "5678:8080"
+    volumes:
+      - mindmap_data:/data
+    command: >
+      sh -c "python -m mind_map.cli init && python -m mind_map.api.server"
+
+  # Optional: CLI container for manual operations
+  cli:
+    build: .
+    container_name: mindmap-cli
+    environment:
+      MINDMAP_USE_POSTGRES: "true"
+      MINDMAP_DB_HOST: postgres
+      MINDMAP_DB_PORT: "5432"
+      MINDMAP_DB_NAME: mind_map
+      MINDMAP_DB_USER: mindmap
+      MINDMAP_DB_PASSWORD: mindmap_secret
+    depends_on:
+      postgres:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
+    entrypoint: [ "python", "-m", "mind_map.cli" ]
+    profiles:
+      - cli
+
+volumes:
+  postgres_data:
+  mindmap_data:

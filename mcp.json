@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "mind-map": {
+      "command": "python",
+      "args": ["-m", "mind_map.mcp.server"],
+      "cwd": "d:/Project/mind-map"
+    }
+  }
+}
